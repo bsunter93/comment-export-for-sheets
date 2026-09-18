@@ -2,6 +2,8 @@
 
 A Google Workspace add-on that writes every comment in a spreadsheet to a tab you can sort.
 
+[Install it from the Google Workspace Marketplace](https://workspace.google.com/marketplace/app/comment_export_for_sheets/856300539801), or read on for how it works.
+
 ![The Comment Export tab](docs/screenshot.png)
 
 Google Sheets keeps comments somewhere you cannot sort them, count them, or get them out.
@@ -18,6 +20,24 @@ reads: tab by tab, then down the rows and across the columns. After that it is o
 spreadsheet data, and Sheets sorts and filters it better than any sidebar would.
 
 Rerunning refreshes the tab in place. It never modifies, resolves or deletes your comments.
+
+## Why you would want this
+
+Sorting is the obvious use. The one I did not expect is context.
+
+A spreadsheet's cells hold the numbers. Its comments hold the reasoning about the numbers:
+why this assumption, what the pushback was, which figure is still contested and who
+contested it. That commentary is usually the only written record of how the model came to
+say what it says, and it lives in a sidebar that nothing else can read.
+
+So when you hand a spreadsheet to an LLM, you hand over the what and withhold the why. It
+sees 4.2% and not the three people who argued about whether 4.2% was defensible. Export the
+comments to a tab and that entire discussion becomes ordinary text you can copy, paste,
+attach, or pipe anywhere. The decision history stops being trapped in the file.
+
+The same property is what makes the boring uses work. Once the threads are rows, they are
+searchable, filterable, diffable, and archivable. A review cycle that happened in comments
+leaves an artifact instead of evaporating when the quarter closes.
 
 ## How it works, and why it is not the obvious way
 
@@ -90,7 +110,12 @@ That is deliberate, so the API cannot be used to probe whether a file exists, an
 
 ## Install
 
-Three files, pasted into a standalone Apps Script project:
+**From the Marketplace**: [Comment Export for Sheets™](https://workspace.google.com/marketplace/app/comment_export_for_sheets/856300539801), or inside any spreadsheet go
+to **Extensions → Add-ons → Get add-ons** and search for *comment export*. That is the whole
+install.
+
+**From source**, if you would rather run your own copy: three files, pasted into a
+standalone Apps Script project:
 
 - `appsscript.json`: manifest, scopes, add-on surfaces, url whitelist
 - `Code.gs`: the card UI and the file-scope handshake
