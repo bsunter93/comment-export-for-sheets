@@ -56,6 +56,12 @@ That `range` is an opaque internal id. It matches no sheet id, carries no row or
 and resolves to nothing reachable from any public API. So the single most useful field,
 which cell the comment is attached to, is unrecoverable by that route.
 
+This is why other tools do not have it. There are add-ons that export Sheets comments, and
+the closest one I found reports the text or the content of the commented cell rather than
+its reference. Content cannot locate anything: `4.2%` might sit in fifty places. The cell
+reference is the field that makes an export usable, and it is precisely the field the
+documented API will not give you.
+
 The `.xlsx` export does carry it. `files.export` returns `xl/threadedComments/*` with the
 cell reference, timestamp, author id, resolved flag and parent id all present:
 
