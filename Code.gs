@@ -33,7 +33,7 @@ function hasFileAccess(e) {
 function grantCard() {
   var section = CardService.newCardSection()
     .addWidget(CardService.newTextParagraph().setText(
-      'This pulls every comment in the spreadsheet into a new tab: which sheet and cell ' +
+      'This pulls every comment in the spreadsheet into two new tabs: which sheet and cell ' +
       'it sits on, who wrote it, when, whether it is resolved, and its replies.'))
     .addWidget(CardService.newTextParagraph().setText(
       '<b>It needs access to this file.</b> Access is granted one file at a time and ' +

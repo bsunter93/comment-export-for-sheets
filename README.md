@@ -20,10 +20,11 @@ reads: tab by tab, then down the rows and across the columns. After that it is o
 spreadsheet data, and Sheets sorts and filters it better than any sidebar would.
 
 Each line of **Reply thread** starts with the reply's date, as in
-`2026-12-01 Dana: Called back, no answer.` **Last reply** is the date of the newest reply,
-blank when there is none. **Days since last activity** counts from the newest comment or
-reply to the day you ran the export, so an open thread nobody has touched stands out. It is
-a snapshot: rerun the export to bring it up to date.
+`2026-12-01 Dana: Called back, no answer.` **Last reply** is the date and time of the newest
+reply, blank when there is none. **Days since last activity** counts from the newest comment
+or reply to the day you ran the export, so an open thread nobody has touched stands out. It
+is a snapshot: the note on its header says which day it counts to, and rerunning the export
+brings it up to date.
 
 It also adds a sheet called **Comment Timeline**, one row per comment and per reply:
 
@@ -33,12 +34,14 @@ It also adds a sheet called **Comment Timeline**, one row per comment and per re
 Entry 0 is the comment that opened the thread. Rows run thread by thread, oldest entry
 first. Thread # is the same number as on Comment Export, so a thread's row there and its
 entries here stay matched after you sort or filter either tab. The numbers are assigned on
-each export, in the order Comment Export lists the threads. Days since previous entry counts
-calendar days in the spreadsheet's time zone, so a comment at 5pm and a reply at 9am the
-next morning are 1 day apart. If you track follow-ups in comments, that column is the gap
-between each one.
+each export, in the order Comment Export lists the threads. Days since previous entry is
+the gap to the entry before it in the same thread, blank on Entry 0. It counts calendar days
+in the spreadsheet's time zone, so a comment at 5pm and a reply at 9am the next morning are
+1 day apart. If you track follow-ups in comments, keep each client's follow-ups as replies
+in one thread: a new comment on the same cell starts a new thread and a new count.
 
-Rerunning refreshes both tabs in place. It never modifies, resolves or deletes your comments.
+Rerunning refreshes both tabs in place and clears anything else typed on them, so build
+reports on a tab of your own. It never modifies, resolves or deletes your comments.
 
 ## Why you would want this
 

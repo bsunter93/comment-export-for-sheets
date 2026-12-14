@@ -274,14 +274,14 @@ function writeThreadTab(sh, rows, tz) {
     var t = r.thread;
     var reps = t.replies || [];
     data.push([
-      r.tab,
+      asText(r.tab),
       t.ref,
       t.done ? 'Resolved' : 'Open',
-      t.who,
+      asText(t.who),
       toDate(t.when),
-      t.text,
+      asText(t.text),
       reps.length,
-      reps.map(function (x) { return replyLine(x, tz); }).join('\n'),
+      asText(reps.map(function (x) { return replyLine(x, tz); }).join('\n')),
       lastDate(reps),
       daysBetween(lastDate([t].concat(reps)), now, tz),
       i + 1
@@ -296,6 +296,8 @@ function writeThreadTab(sh, rows, tz) {
   sh.getRange(2, 5, Math.max(data.length - 1, 1), 1).setNumberFormat(DATE_TIME);
   sh.getRange(2, 9, Math.max(data.length - 1, 1), 1).setNumberFormat(DATE_TIME);
   sh.getRange(2, 10, Math.max(data.length - 1, 1), 1).setNumberFormat('0');
+  sh.getRange(1, 10).setNote('Counted to ' + Utilities.formatDate(now, tz, 'yyyy-MM-dd') +
+                             ', the day of this export. Run the export again to update it.');
   // Comment text is long and the default row height would hide most of it.
   sh.getRange(1, 6, data.length, 1).setWrap(true);
   sh.getRange(1, 8, data.length, 1).setWrap(true);
@@ -316,13 +318,13 @@ function writeTimelineTab(sh, rows, tz) {
     [t].concat(t.replies || []).forEach(function (e, n) {
       var when = toDate(e.when);
       data.push([
-        r.tab,
+        asText(r.tab),
         t.ref,
         i + 1,
         n,
-        e.who,
+        asText(e.who),
         when,
-        e.text,
+        asText(e.text),
         n === 0 ? '' : daysBetween(prev, when, tz)
       ]);
       prev = when;
@@ -342,6 +344,16 @@ function writeTimelineTab(sh, rows, tz) {
   });
 
   return data.length - 1;
+}
+
+/**
+ * Sheets reads a written string the way it reads typing: "+1 called back" becomes a formula
+ * error, "007" becomes 7, "2/3" becomes a date. A leading apostrophe keeps it as typed, and
+ * Sheets does not show the apostrophe. Plain-text number format alone does not stop the
+ * formula case.
+ */
+function asText(s) {
+  return typeof s === 'string' && s !== '' ? "'" + s : s;
 }
 
 /** "2026-12-01 Dana: Called back, no answer." The date is the spreadsheet's local date. */
