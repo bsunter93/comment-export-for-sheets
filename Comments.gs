@@ -235,7 +235,7 @@ var TIMELINE_TAB = 'Comment Timeline';
 // New columns go on the end, so anything that reads the first eight columns by position
 // still finds them where they were.
 var HEADERS = ['Sheet', 'Cell', 'Status', 'Author', 'Date', 'Comment', 'Replies', 'Reply thread',
-               'Last reply', 'Days since last activity'];
+               'Last reply', 'Days since last activity', 'Thread #'];
 var TIMELINE_HEADERS = ['Sheet', 'Cell', 'Thread #', 'Entry #', 'Author', 'Date', 'Text',
                         'Days since previous entry'];
 var DATE_TIME = 'yyyy-mm-dd hh:mm';
@@ -264,12 +264,13 @@ function freshTab(ss, name, position) {
 
 /**
  * One row per thread. Days since last activity counts from the newest comment or reply to
- * the day of the export, so an open thread nobody has touched in weeks stands out.
+ * the day of the export, so an open thread nobody has touched in weeks stands out. Thread #
+ * is the key to the same thread's rows on the timeline tab.
  */
 function writeThreadTab(sh, rows, tz) {
   var now = new Date();
   var data = [HEADERS];
-  rows.forEach(function (r) {
+  rows.forEach(function (r, i) {
     var t = r.thread;
     var reps = t.replies || [];
     data.push([
@@ -282,7 +283,8 @@ function writeThreadTab(sh, rows, tz) {
       reps.length,
       reps.map(function (x) { return replyLine(x, tz); }).join('\n'),
       lastDate(reps),
-      daysBetween(lastDate([t].concat(reps)), now, tz)
+      daysBetween(lastDate([t].concat(reps)), now, tz),
+      i + 1
     ]);
   });
 
@@ -297,14 +299,14 @@ function writeThreadTab(sh, rows, tz) {
   // Comment text is long and the default row height would hide most of it.
   sh.getRange(1, 6, data.length, 1).setWrap(true);
   sh.getRange(1, 8, data.length, 1).setWrap(true);
-  [110, 60, 80, 120, 130, 340, 70, 340, 130, 170].forEach(function (w, i) {
+  [110, 60, 80, 120, 130, 340, 70, 340, 130, 170, 70].forEach(function (w, i) {
     sh.setColumnWidth(i + 1, w);
   });
 }
 
 /**
- * One row per comment and per reply: thread by thread, oldest entry first. Thread # is
- * the thread's row order on the export tab. Entry 0 is the comment that opened it.
+ * One row per comment and per reply: thread by thread, oldest entry first. Thread # matches
+ * the export tab's Thread # column. Entry 0 is the comment that opened the thread.
  */
 function writeTimelineTab(sh, rows, tz) {
   var data = [TIMELINE_HEADERS];

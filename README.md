@@ -12,8 +12,8 @@ open" or "which ones are on the forecast tab" without opening them one at a time
 
 Press one button and this adds a sheet called **Comment Export**, one row per thread:
 
-| Sheet | Cell | Status | Author | Date | Comment | Replies | Reply thread | Last reply | Days since last activity |
-|-------|------|--------|--------|------|---------|---------|--------------|------------|--------------------------|
+| Sheet | Cell | Status | Author | Date | Comment | Replies | Reply thread | Last reply | Days since last activity | Thread # |
+|-------|------|--------|--------|------|---------|---------|--------------|------------|--------------------------|----------|
 
 It arrives with a filter applied and the header frozen, ordered the way the spreadsheet
 reads: tab by tab, then down the rows and across the columns. After that it is ordinary
@@ -31,7 +31,9 @@ It also adds a sheet called **Comment Timeline**, one row per comment and per re
 |-------|------|----------|---------|--------|------|------|---------------------------|
 
 Entry 0 is the comment that opened the thread. Rows run thread by thread, oldest entry
-first. Thread # is the thread's row order on Comment Export. Days since previous entry counts
+first. Thread # is the same number as on Comment Export, so a thread's row there and its
+entries here stay matched after you sort or filter either tab. The numbers are assigned on
+each export, in the order Comment Export lists the threads. Days since previous entry counts
 calendar days in the spreadsheet's time zone, so a comment at 5pm and a reply at 9am the
 next morning are 1 day apart. If you track follow-ups in comments, that column is the gap
 between each one.
