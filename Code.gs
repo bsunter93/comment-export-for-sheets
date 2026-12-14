@@ -60,6 +60,9 @@ function mainCard(note) {
     .addWidget(CardService.newTextParagraph().setText(
       'Writes every comment thread to a tab called <b>' + OUTPUT_TAB + '</b>: sheet, cell, ' +
       'author, date, open or resolved, the comment, and its replies.'))
+    .addWidget(CardService.newTextParagraph().setText(
+      'A second tab, <b>' + TIMELINE_TAB + '</b>, puts each comment and reply on its own ' +
+      'row with its date and the days since the one before.'))
     .addWidget(CardService.newTextButton()
       .setText('Export comments')
       .setTextButtonStyle(CardService.TextButtonStyle.FILLED)
@@ -101,7 +104,9 @@ function onExport(e) {
   }
 
   return notify(result.threads + ' thread' + (result.threads === 1 ? '' : 's') +
-                ' written to the "' + OUTPUT_TAB + '" tab.');
+                ' written to "' + OUTPUT_TAB + '" and ' +
+                result.entries + ' row' + (result.entries === 1 ? '' : 's') +
+                ' to "' + TIMELINE_TAB + '".');
 }
 
 function notify(text) {

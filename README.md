@@ -12,14 +12,31 @@ open" or "which ones are on the forecast tab" without opening them one at a time
 
 Press one button and this adds a sheet called **Comment Export**, one row per thread:
 
-| Sheet | Cell | Status | Author | Date | Comment | Replies | Reply thread |
-|-------|------|--------|--------|------|---------|---------|--------------|
+| Sheet | Cell | Status | Author | Date | Comment | Replies | Reply thread | Last reply | Days since last activity |
+|-------|------|--------|--------|------|---------|---------|--------------|------------|--------------------------|
 
 It arrives with a filter applied and the header frozen, ordered the way the spreadsheet
 reads: tab by tab, then down the rows and across the columns. After that it is ordinary
 spreadsheet data, and Sheets sorts and filters it better than any sidebar would.
 
-Rerunning refreshes the tab in place. It never modifies, resolves or deletes your comments.
+Each line of **Reply thread** starts with the reply's date, as in
+`2026-12-01 Dana: Called back, no answer.` **Last reply** is the date of the newest reply,
+blank when there is none. **Days since last activity** counts from the newest comment or
+reply to the day you ran the export, so an open thread nobody has touched stands out. It is
+a snapshot: rerun the export to bring it up to date.
+
+It also adds a sheet called **Comment Timeline**, one row per comment and per reply:
+
+| Sheet | Cell | Thread # | Entry # | Author | Date | Text | Days since previous entry |
+|-------|------|----------|---------|--------|------|------|---------------------------|
+
+Entry 0 is the comment that opened the thread. Rows run thread by thread, oldest entry
+first. Thread # is the thread's row order on Comment Export. Days since previous entry counts
+calendar days in the spreadsheet's time zone, so a comment at 5pm and a reply at 9am the
+next morning are 1 day apart. If you track follow-ups in comments, that column is the gap
+between each one.
+
+Rerunning refreshes both tabs in place. It never modifies, resolves or deletes your comments.
 
 ## Why you would want this
 

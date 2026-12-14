@@ -29,8 +29,8 @@ function exportCommentsToTab() {
   var parts = fetchArchive(ss.getId());
   var people = readPeople(parts);
   var threads = readThreads(parts, people);
-  if (threads.length) writeTab(ss, threads);
-  return { threads: threads.length };
+  var entries = threads.length ? writeTabs(ss, threads) : 0;
+  return { threads: threads.length, entries: entries };
 }
 
 /* ── fetch ──────────────────────────────────────────────────────────────── */
@@ -191,6 +191,10 @@ function readThreads(parts, people) {
       (parent.replies = parent.replies || []).push(r);
     });
 
+    // Oldest reply first. The timeline counts days from each entry to the next, so the
+    // order is sorted here rather than taken on trust from the archive.
+    tops.forEach(function (t) { if (t.replies) t.replies.sort(byWhen); });
+
     tops.sort(function (a, b) { return cellSort(a.ref, b.ref); });
     tops.forEach(function (t) {
       rows.push({ tab: name, order: order, thread: t });
@@ -226,17 +230,44 @@ function cellParts(ref) {
 
 /* ── output ─────────────────────────────────────────────────────────────── */
 
-var HEADERS = ['Sheet', 'Cell', 'Status', 'Author', 'Date', 'Comment', 'Replies', 'Reply thread'];
+var TIMELINE_TAB = 'Comment Timeline';
 
-function writeTab(ss, rows) {
-  var sh = ss.getSheetByName(OUTPUT_TAB);
+// New columns go on the end, so anything that reads the first eight columns by position
+// still finds them where they were.
+var HEADERS = ['Sheet', 'Cell', 'Status', 'Author', 'Date', 'Comment', 'Replies', 'Reply thread',
+               'Last reply', 'Days since last activity'];
+var TIMELINE_HEADERS = ['Sheet', 'Cell', 'Thread #', 'Entry #', 'Author', 'Date', 'Text',
+                        'Days since previous entry'];
+var DATE_TIME = 'yyyy-mm-dd hh:mm';
+
+/** Writes both tabs and returns the number of timeline rows. */
+function writeTabs(ss, rows) {
+  var tz = ss.getSpreadsheetTimeZone();
+  var main = freshTab(ss, OUTPUT_TAB);
+  writeThreadTab(main, rows, tz);
+  // A new timeline tab goes directly after the export tab.
+  var entries = writeTimelineTab(freshTab(ss, TIMELINE_TAB, main.getIndex()), rows, tz);
+  ss.setActiveSheet(main);
+  return entries;
+}
+
+/** The named tab emptied, or a new one. A rerun replaces the contents. */
+function freshTab(ss, name, position) {
+  var sh = ss.getSheetByName(name);
   if (sh) {
     sh.clear();
     if (sh.getFilter()) sh.getFilter().remove();
-  } else {
-    sh = ss.insertSheet(OUTPUT_TAB);
+    return sh;
   }
+  return position === undefined ? ss.insertSheet(name) : ss.insertSheet(name, position);
+}
 
+/**
+ * One row per thread. Days since last activity counts from the newest comment or reply to
+ * the day of the export, so an open thread nobody has touched in weeks stands out.
+ */
+function writeThreadTab(sh, rows, tz) {
+  var now = new Date();
   var data = [HEADERS];
   rows.forEach(function (r) {
     var t = r.thread;
@@ -249,7 +280,9 @@ function writeTab(ss, rows) {
       toDate(t.when),
       t.text,
       reps.length,
-      reps.map(function (x) { return (x.who || 'Unknown') + ': ' + x.text; }).join('\n')
+      reps.map(function (x) { return replyLine(x, tz); }).join('\n'),
+      lastDate(reps),
+      daysBetween(lastDate([t].concat(reps)), now, tz)
     ]);
   });
 
@@ -258,15 +291,95 @@ function writeTab(ss, rows) {
   sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
   sh.setFrozenRows(1);
   sh.getRange(1, 1, data.length, HEADERS.length).createFilter();
-  sh.getRange(2, 5, Math.max(data.length - 1, 1), 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  sh.getRange(2, 5, Math.max(data.length - 1, 1), 1).setNumberFormat(DATE_TIME);
+  sh.getRange(2, 9, Math.max(data.length - 1, 1), 1).setNumberFormat(DATE_TIME);
+  sh.getRange(2, 10, Math.max(data.length - 1, 1), 1).setNumberFormat('0');
   // Comment text is long and the default row height would hide most of it.
   sh.getRange(1, 6, data.length, 1).setWrap(true);
   sh.getRange(1, 8, data.length, 1).setWrap(true);
-  [110, 60, 80, 120, 130, 340, 70, 340].forEach(function (w, i) {
+  [110, 60, 80, 120, 130, 340, 70, 340, 130, 170].forEach(function (w, i) {
+    sh.setColumnWidth(i + 1, w);
+  });
+}
+
+/**
+ * One row per comment and per reply: thread by thread, oldest entry first. Thread # is
+ * the thread's row order on the export tab. Entry 0 is the comment that opened it.
+ */
+function writeTimelineTab(sh, rows, tz) {
+  var data = [TIMELINE_HEADERS];
+  rows.forEach(function (r, i) {
+    var t = r.thread;
+    var prev = null;
+    [t].concat(t.replies || []).forEach(function (e, n) {
+      var when = toDate(e.when);
+      data.push([
+        r.tab,
+        t.ref,
+        i + 1,
+        n,
+        e.who,
+        when,
+        e.text,
+        n === 0 ? '' : daysBetween(prev, when, tz)
+      ]);
+      prev = when;
+    });
+  });
+
+  sh.getRange(1, 1, data.length, TIMELINE_HEADERS.length).setValues(data);
+
+  sh.getRange(1, 1, 1, TIMELINE_HEADERS.length).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, data.length, TIMELINE_HEADERS.length).createFilter();
+  sh.getRange(2, 6, Math.max(data.length - 1, 1), 1).setNumberFormat(DATE_TIME);
+  sh.getRange(2, 8, Math.max(data.length - 1, 1), 1).setNumberFormat('0');
+  sh.getRange(1, 7, data.length, 1).setWrap(true);
+  [110, 60, 70, 70, 120, 130, 400, 170].forEach(function (w, i) {
     sh.setColumnWidth(i + 1, w);
   });
 
-  ss.setActiveSheet(sh);
+  return data.length - 1;
+}
+
+/** "2026-12-01 Dana: Called back, no answer." The date is the spreadsheet's local date. */
+function replyLine(x, tz) {
+  var d = toDate(x.when);
+  var line = (x.who || 'Unknown') + ': ' + x.text;
+  return d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') + ' ' + line : line;
+}
+
+/** Entries are sorted oldest first, so the last one with a date is the latest. */
+function lastDate(reps) {
+  for (var i = reps.length - 1; i >= 0; i--) {
+    var d = toDate(reps[i].when);
+    if (d instanceof Date) return d;
+  }
+  return '';
+}
+
+/**
+ * Calendar days between two entries, on the spreadsheet's clock. A comment at 5pm and a
+ * reply at 9am the next morning are 1 day apart. Blank when either date is missing.
+ */
+function daysBetween(a, b, tz) {
+  if (!(a instanceof Date) || !(b instanceof Date)) return '';
+  return dayNumber(b, tz) - dayNumber(a, tz);
+}
+
+function dayNumber(d, tz) {
+  var p = Utilities.formatDate(d, tz, 'yyyy-MM-dd').split('-');
+  return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000;
+}
+
+/** Oldest first. An entry without a readable date goes last. */
+function byWhen(a, b) {
+  return (timeOf(a.when) - timeOf(b.when)) || 0;
+}
+
+function timeOf(s) {
+  var d = toDate(s);
+  return d instanceof Date ? d.getTime() : Infinity;
 }
 
 /** dT is "2026-09-13T22:25:20.00", which Date parses as UTC. */
